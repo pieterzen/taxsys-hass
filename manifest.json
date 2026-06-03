@@ -1,0 +1,10 @@
+{
+  "domain": "taxsys",
+  "name": "Taxsys",
+  "version": "1.0.0",
+  "documentation": "https://github.com/hermes-agent/taxsys",
+  "dependencies": [],
+  "code_owners": ["@hermes"],
+  "requirements": ["requests", "beautifulsoup4"],
+  "config_flow": true
+}
