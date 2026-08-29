@@ -1,30 +1,32 @@
+"""Localised strings for Taxsys sensors and UI."""
 
 STRINGS = {
     "nl": {
         "departure": "Taxi Vertrek",
         "driver": "Taxi Chauffeur",
-        "history": "Taxi Laatste Rit",
+        "ride_count": "Taxi Ritten",
         "location": "Taxi Locatie",
         "inactive": "Inactief",
         "none": "Geen",
         "completed": "Voltooid",
         "duration": "Duur",
         "departure_time": "Vertrektijd",
-        "arrival_time": "Aankomsttijd"
+        "arrival_time": "Aankomsttijd",
     },
     "en": {
         "departure": "Taxi Departure",
         "driver": "Taxi Driver",
-        "history": "Taxi Last Ride",
+        "ride_count": "Taxi Rides",
         "location": "Taxi Location",
         "inactive": "Inactive",
         "none": "None",
         "completed": "Completed",
         "duration": "Duration",
         "departure_time": "Departure Time",
-        "arrival_time": "Arrival Time"
-    }
+        "arrival_time": "Arrival Time",
+    },
 }
 
-def get_string(lang, key):
+
+def get_string(lang: str, key: str) -> str:
     return STRINGS.get(lang, STRINGS["en"]).get(key, key)

@@ -1,11 +1,12 @@
-
 {
   "domain": "taxsys",
   "name": "Taxsys",
-  "version": "1.1.0",
-  "documentation": "https://github.com/hermes-agent/taxsys",
+  "version": "2.0.0",
+  "documentation": "https://github.com/pieterzen/taxsys-hass",
+  "issue_tracker": "https://github.com/pieterzen/taxsys-hass/issues",
   "dependencies": [],
-  "code_owners": ["@hermes"],
-  "requirements": ["aiohttp==3.9.5", "beautifulsoup4==4.12.3"],
-  "config_flow": true
+  "codeowners": ["@pieterzen"],
+  "requirements": ["curl_cffi>=0.7.2"],
+  "config_flow": true,
+  "iot_class": "cloud_polling"
 }

@@ -1,63 +1,165 @@
+"""Sensor platform for the Taxsys integration.
+
+Exposes per-ride data as sensors:
+  - TaxsysNextDepartureSensor  — departure time of the next scheduled ride
+  - TaxsysNextDriverSensor     — driver name for the next ride
+  - TaxsysRideCountSensor      — number of upcoming scheduled rides
+"""
+
+import logging
 
 from homeassistant.components.sensor import SensorEntity
-from homeassistant.helpers.entity import Entity
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
 from .const import DOMAIN
+from .coordinator import TaxsysCoordinator
 from .strings import get_string
 
-async def async_setup_platform(hass, config, async_add_entities, discovery_info=None):
-    entries = hass.config_entries.async_entries(DOMAIN)
-    for entry in entries:
-        coordinator = hass.data[DOMAIN][entry.entry_id]
-        async_add_entities([
-            TaxiDepartureSensor(hass, coordinator, entry),
-            TaxiDriverSensor(hass, coordinator, entry),
-            TaxiHistorySensor(hass, coordinator, entry),
-        ])
+_LOGGER = logging.getLogger(__name__)
 
-class TaxsysSensor(CoordinatorEntity):
-    def __init__(self, hass, coordinator, entry):
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Set up Taxsys sensor entities from a config entry."""
+    coordinator: TaxsysCoordinator = hass.data[DOMAIN][entry.entry_id]
+    lang = entry.data.get("language", "nl")
+    async_add_entities(
+        [
+            TaxsysNextDepartureSensor(coordinator, entry, lang),
+            TaxsysNextDriverSensor(coordinator, entry, lang),
+            TaxsysRideCountSensor(coordinator, entry, lang),
+        ]
+    )
+
+
+# ------------------------------------------------------------------ base
+
+class _TaxsysSensorBase(CoordinatorEntity, SensorEntity):
+    def __init__(
+        self,
+        coordinator: TaxsysCoordinator,
+        entry: ConfigEntry,
+        lang: str,
+    ) -> None:
         super().__init__(coordinator)
-        self.hass = hass
-        self.entry = entry
-        self.lang = entry.data.get("language", "nl")
+        self._entry = entry
+        self._lang = lang
+
+    def _rides(self) -> list[dict]:
+        """Return the list of ride dicts from coordinator data (safe)."""
+        data = self.coordinator.data or {}
+        return data.get("rides", [])
+
+    def _next_ride(self) -> dict | None:
+        """Return the summary dict for the first upcoming ride, or None."""
+        for item in self._rides():
+            s = item.get("summary", {})
+            if s:
+                return s
+        return None
+
+    def _next_detail(self) -> dict | None:
+        """Return the detail dict for the first upcoming ride, or None."""
+        for item in self._rides():
+            d = item.get("detail")
+            if d:
+                return d
+        return None
+
+
+# ----------------------------------------------------------------- sensors
+
+class TaxsysNextDepartureSensor(_TaxsysSensorBase):
+    """Next scheduled taxi departure time."""
+
+    _attr_icon = "mdi:bus-clock"
+
+    def __init__(self, coordinator, entry, lang):
+        super().__init__(coordinator, entry, lang)
+        self._attr_name = get_string(lang, "departure")
+        self._attr_unique_id = f"{entry.entry_id}_next_departure"
 
     @property
-    def unique_id(self):
-        return f"{self.entity_id}_{self.entry.entry_id}"
-
-class TaxiDepartureSensor(TaxsysSensor):
-    def __init__(self, hass, coordinator, entry):
-        super().__init__(hass, coordinator, entry)
-        self._attr_name = get_string(self.lang, "departure")
-
-    @property
-    def state(self):
-        return self.coordinator.data.get("next_departure") or get_string(self.lang, "inactive")
-
-class TaxiDriverSensor(TaxsysSensor):
-    def __init__(self, hass, coordinator, entry):
-        super().__init__(hass, coordinator, entry)
-        self._attr_name = get_string(self.lang, "driver")
+    def native_value(self) -> str | None:
+        # Prefer detail (richer); fall back to summary.
+        detail = self._next_detail()
+        if detail:
+            return detail.get("ot") or detail.get("at")
+        summary = self._next_ride()
+        if summary:
+            return summary.get("depart") or None
+        return None
 
     @property
-    def state(self):
-        return self.coordinator.data.get("driver") or get_string(self.lang, "none")
+    def extra_state_attributes(self) -> dict:
+        summary = self._next_ride()
+        detail = self._next_detail()
+        attrs: dict = {}
+        if summary:
+            attrs.update(
+                {
+                    "date": summary.get("date"),
+                    "weekday": summary.get("weekday"),
+                    "direction": summary.get("direction"),
+                    "pickup": summary.get("pickup"),
+                    "dropoff": summary.get("dropoff"),
+                    "status": summary.get("status"),
+                }
+            )
+        if detail:
+            attrs.update(
+                {
+                    "arrive": detail.get("at"),
+                    "pickup_address": detail.get("adr1dis"),
+                    "dropoff_address": detail.get("adr2dis"),
+                    "ride_status": detail.get("data_status1"),
+                }
+            )
+        return attrs
 
-class TaxiHistorySensor(TaxsysSensor):
-    def __init__(self, hass, coordinator, entry):
-        super().__init__(hass, coordinator, entry)
-        self._attr_name = get_string(self.lang, "history")
+
+class TaxsysNextDriverSensor(_TaxsysSensorBase):
+    """Driver name for the next scheduled taxi ride."""
+
+    _attr_icon = "mdi:account"
+
+    def __init__(self, coordinator, entry, lang):
+        super().__init__(coordinator, entry, lang)
+        self._attr_name = get_string(lang, "driver")
+        self._attr_unique_id = f"{entry.entry_id}_next_driver"
 
     @property
-    def state(self):
-        return "Completed" if self.coordinator.data.get("last_ride") else "N/A"
+    def native_value(self) -> str | None:
+        detail = self._next_detail()
+        if detail:
+            return (
+                detail.get("chf_displaynaam")
+                or detail.get("wgn_displaynaam")
+                or None
+            )
+        summary = self._next_ride()
+        if summary:
+            return summary.get("driver") or None
+        return None
+
+
+class TaxsysRideCountSensor(_TaxsysSensorBase):
+    """Number of upcoming taxi rides."""
+
+    _attr_icon = "mdi:counter"
+    _attr_native_unit_of_measurement = "rides"
+
+    def __init__(self, coordinator, entry, lang):
+        super().__init__(coordinator, entry, lang)
+        self._attr_name = get_string(lang, "ride_count")
+        self._attr_unique_id = f"{entry.entry_id}_ride_count"
 
     @property
-    def extra_state_attributes(self):
-        ride = self.coordinator.data.get("last_ride", {})
-        return {
-            get_string(self.lang, "departure_time"): ride.get("departure"),
-            get_string(self.lang, "arrival_time"): ride.get("arrival"),
-            get_string(self.lang, "duration"): ride.get("duration"),
-        }
+    def native_value(self) -> int:
+        return len(self._rides())
