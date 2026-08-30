@@ -171,6 +171,24 @@ class TaxsysClient:
 
     # --------------------------------------------------------- full refresh
 
+    def fetch_fast(self) -> dict:
+        """Login + ride list only (2 requests, ~5s). No per-ride detail.
+
+        Used for the first refresh so HASS doesn't time out. Subsequent polls
+        use fetch_all() which adds per-ride detail calls.
+        """
+        self.login()
+        html = self._ride_list_html()
+        _LOGGER.debug("Taxsys ride-list HTML length: %d, has listview: %s",
+                      len(html), 'data-role="listview"' in html)
+        rides = parse_ride_list(html)
+        _LOGGER.debug("Taxsys fetch_fast: found %d rides", len(rides))
+        return {
+            "dnnr": self.dnnr,
+            "rides": [{"summary": r, "detail": None, "error": None} for r in rides],
+            "active_gps": None,
+        }
+
     def fetch_all(self) -> dict:
         """Login, list rides, fetch detail for each ride; return aggregated data.
 
@@ -254,7 +272,7 @@ def parse_ride_list(doc: str) -> list[dict]:
     rides = []
     for li in re.findall(r"<li\b.*?</li>", doc, re.DOTALL):
         m = re.search(
-            r"ShowDeelnemersRit\('([^']*)','([^']*)','([^']*)','([^']*)'\)", li
+            r"ShowDeelnemersRit\('([^']*)','([^']*)','([^']*)','([^']*)'", li
         )
         if not m:
             continue  # non-ride <li> (spacers, etc.)
