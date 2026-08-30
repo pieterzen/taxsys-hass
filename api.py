@@ -172,10 +172,15 @@ class TaxsysClient:
     # --------------------------------------------------------- full refresh
 
     def fetch_fast(self) -> dict:
-        """Login + ride list only (2 requests, ~5s). No per-ride detail.
+        """Login + ride list, plus detail for the NEXT ride only (~3 requests).
 
-        Used for the first refresh so HASS doesn't time out. Subsequent polls
-        use fetch_all() which adds per-ride detail calls.
+        Used for the first refresh so HASS doesn't time out: fetch_all() issues
+        one detail request per ride (~30s for 10 rides), which overran
+        async_config_entry_first_refresh() and left every entity at 'unknown'.
+
+        We still fetch detail for the single next ride, because that is what
+        supplies coordinates for the device_tracker. Without it the tracker has
+        no position on startup and is filtered out of entity pickers.
         """
         self.login()
         html = self._ride_list_html()
@@ -183,10 +188,27 @@ class TaxsysClient:
                       len(html), 'data-role="listview"' in html)
         rides = parse_ride_list(html)
         _LOGGER.debug("Taxsys fetch_fast: found %d rides", len(rides))
+
+        entries = [{"summary": r, "detail": None, "error": None} for r in rides]
+        active_gps = None
+
+        # One extra request: detail for the next ride only (coords + live GPS).
+        if entries:
+            first = entries[0]
+            try:
+                detail = self.ride_detail(
+                    first["summary"]["routenr"], first["summary"]["routedatum"]
+                )
+                first["detail"] = detail
+                active_gps = _extract_active_gps(detail)
+            except TaxsysError as exc:
+                _LOGGER.debug("fetch_fast: next-ride detail unavailable: %s", exc)
+                first["error"] = str(exc)
+
         return {
             "dnnr": self.dnnr,
-            "rides": [{"summary": r, "detail": None, "error": None} for r in rides],
-            "active_gps": None,
+            "rides": entries,
+            "active_gps": active_gps,
         }
 
     def fetch_all(self) -> dict:
@@ -220,16 +242,9 @@ class TaxsysClient:
             try:
                 detail = self.ride_detail(r["routenr"], r["routedatum"])
                 detailed.append({"summary": r, "detail": detail, "error": None})
-                # Extract live GPS if the driver is currently en-route.
-                if detail.get("wgngps_lat") and not active_gps:
-                    try:
-                        active_gps = {
-                            "lat": float(detail["wgngps_lat"]),
-                            "lon": float(detail["wgngps_lon"]),  # API uses lon, not lng
-                            "address": detail.get("wgngps_adr", ""),
-                        }
-                    except (ValueError, TypeError):
-                        pass
+                # Live GPS, only present while the driver is en-route.
+                if active_gps is None:
+                    active_gps = _extract_active_gps(detail)
             except TaxsysError as exc:
                 _LOGGER.warning("Could not fetch detail for ride %s: %s", r["routenr"], exc)
                 detailed.append({"summary": r, "detail": None, "error": str(exc)})
@@ -242,6 +257,40 @@ class TaxsysClient:
 
 
 # ======================== HTML parsing helpers ========================
+
+
+def _extract_active_gps(detail: dict) -> dict | None:
+    """Return live vehicle GPS from a ride-detail dict, or None.
+
+    The wgngps_* fields are populated ONLY between the moment the driver
+    starts the ride and drop-off, so a non-empty value reliably means the
+    vehicle is en-route right now.
+    """
+    if not detail or not detail.get("wgngps_lat"):
+        return None
+    try:
+        return {
+            "lat": float(detail["wgngps_lat"]),
+            "lon": float(detail["wgngps_lon"]),  # API uses lon, not lng
+            "address": detail.get("wgngps_adr", ""),
+        }
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _clean_driver_name(raw: str | None) -> str:
+    """Normalise a driver name to the bare name, e.g. 'BART'.
+
+    The ride-list HTML gives 'Chauffeur: 0309 - BART' while the ride-detail
+    JSON field chf_displaynaam gives 'BART'. Strip any leading numeric
+    employee code so both code paths yield the same sensor state.
+    """
+    if not raw:
+        return ""
+    name = raw.strip()
+    # Drop a leading employee code: '0309 - BART' / '0309-BART' -> 'BART'
+    name = re.sub(r"^\d+\s*-\s*", "", name)
+    return name.strip()
 
 
 def _clean(fragment: str) -> str:
@@ -301,7 +350,7 @@ def parse_ride_list(doc: str) -> list[dict]:
         driver = ""
         for p in paras:
             if p.startswith("Chauffeur"):
-                driver = re.sub(r"^Chauffeur:?\s*", "", p).strip()
+                driver = _clean_driver_name(re.sub(r"^Chauffeur:?\s*", "", p))
 
         st = re.search(
             r"background-color:#[0-9A-Fa-f]{3,6}[^>]*>(.*?)</div>", li, re.DOTALL

@@ -14,6 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .api import _clean_driver_name
 from .const import DOMAIN
 from .coordinator import TaxsysCoordinator
 from .strings import get_string
@@ -138,14 +139,13 @@ class TaxsysNextDriverSensor(_TaxsysSensorBase):
     def native_value(self) -> str | None:
         detail = self._next_detail()
         if detail:
-            return (
-                detail.get("chf_displaynaam")
-                or detail.get("wgn_displaynaam")
-                or None
-            )
+            raw = detail.get("chf_displaynaam") or detail.get("wgn_displaynaam")
+            # Normalise so the detail path and the ride-list path agree
+            # (list HTML yields '0309 - BART', detail yields 'BART').
+            return _clean_driver_name(raw) or None
         summary = self._next_ride()
         if summary:
-            return summary.get("driver") or None
+            return _clean_driver_name(summary.get("driver")) or None
         return None
 
 
