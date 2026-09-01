@@ -27,29 +27,8 @@
   },
   "entity": {
     "sensor": {
-      "outbound_planned_departure": { "name": "Heen Gepland Vertrek" },
-      "outbound_planned_arrival":   { "name": "Heen Geplande Aankomst" },
-      "outbound_driver":            { "name": "Heen Chauffeur" },
-      "outbound_status":            { "name": "Heen Status" },
-      "outbound_pickup_address":    { "name": "Heen Ophaaladres" },
-      "outbound_dropoff_address":   { "name": "Heen Afzetadres" },
-      "outbound_actual_pickup":     { "name": "Heen Werkelijk Ophalen" },
-      "outbound_actual_dropoff":    { "name": "Heen Werkelijk Afzetten" },
-      "outbound_pickup_delay":      { "name": "Heen Vertraging Ophalen" },
-      "outbound_dropoff_delay":     { "name": "Heen Vertraging Afzetten" },
-
-      "return_planned_departure": { "name": "Terug Gepland Vertrek" },
-      "return_planned_arrival":   { "name": "Terug Geplande Aankomst" },
-      "return_driver":            { "name": "Terug Chauffeur" },
-      "return_status":            { "name": "Terug Status" },
-      "return_pickup_address":    { "name": "Terug Ophaaladres" },
-      "return_dropoff_address":   { "name": "Terug Afzetadres" },
-      "return_actual_pickup":     { "name": "Terug Werkelijk Ophalen" },
-      "return_actual_dropoff":    { "name": "Terug Werkelijk Afzetten" },
-      "return_pickup_delay":      { "name": "Terug Vertraging Ophalen" },
-      "return_dropoff_delay":     { "name": "Terug Vertraging Afzetten" },
-
-      "ride_count": { "name": "Ritten" }
+      "next_ride": { "name": "Volgende Rit" },
+      "rides": { "name": "Ritten" }
     },
     "binary_sensor": {
       "en_route": { "name": "Onderweg" }

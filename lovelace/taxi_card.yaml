@@ -1,18 +1,16 @@
 type: markdown
 title: 🚕 Taxi Alex
 content: |
-  {%- set heen_dep    = as_datetime(states('sensor.taxi_heen_planned_departure'))  | default(none) %}
-  {%- set heen_arr    = as_datetime(states('sensor.taxi_heen_planned_arrival'))    | default(none) %}
-  {%- set heen_act_pu = as_datetime(states('sensor.taxi_heen_actual_pickup'))      | default(none) %}
-  {%- set heen_act_do = as_datetime(states('sensor.taxi_heen_actual_dropoff'))     | default(none) %}
-  {%- set heen_driver = states('sensor.taxi_heen_driver') %}
-  {%- set heen_done   = is_state('sensor.taxi_heen_status', 'Voltooid') %}
-  {%- set terug_dep    = as_datetime(states('sensor.taxi_terug_planned_departure')) | default(none) %}
-  {%- set terug_arr    = as_datetime(states('sensor.taxi_terug_planned_arrival'))   | default(none) %}
-  {%- set terug_act_pu = as_datetime(states('sensor.taxi_terug_actual_pickup'))     | default(none) %}
-  {%- set terug_act_do = as_datetime(states('sensor.taxi_terug_actual_dropoff'))    | default(none) %}
-  {%- set terug_driver = states('sensor.taxi_terug_driver') %}
-  {%- set terug_done   = is_state('sensor.taxi_terug_status', 'Voltooid') %}
+  {%- set nr = state_attr('sensor.taxi_next_ride', 'direction') and namespace(ride=state_attr('sensor.taxi_next_ride', 'direction')) %}
+  {%- set direction   = state_attr('sensor.taxi_next_ride', 'direction') %}
+  {%- set driver      = state_attr('sensor.taxi_next_ride', 'driver') %}
+  {%- set status      = state_attr('sensor.taxi_next_ride', 'status') %}
+  {%- set dep         = as_datetime(state_attr('sensor.taxi_next_ride', 'planned_departure')) | default(none) %}
+  {%- set arr         = as_datetime(state_attr('sensor.taxi_next_ride', 'planned_arrival'))   | default(none) %}
+  {%- set act_pu      = as_datetime(state_attr('sensor.taxi_next_ride', 'actual_pickup'))      | default(none) %}
+  {%- set act_do      = as_datetime(state_attr('sensor.taxi_next_ride', 'actual_dropoff'))     | default(none) %}
+  {%- set pickup_addr = state_attr('sensor.taxi_next_ride', 'pickup_address') %}
+  {%- set dropoff_addr= state_attr('sensor.taxi_next_ride', 'dropoff_address') %}
   {%- set en_route = is_state('binary_sensor.taxi_en_route', 'on') %}
   {%- set now = now() %}
   {%- macro fmt_time(dt) -%}
@@ -20,59 +18,41 @@ content: |
   {%- endmacro %}
   {%- macro fmt_date(dt) -%}
     {%- if dt %}
-      {%- if dt.date() == now.date() %}vandaag
-      {%- elif dt.date() == (now.date() + timedelta(days=1)) %}morgen
+      {%- if dt.date() == now.date() %}today
+      {%- elif dt.date() == (now.date() + timedelta(days=1)) %}tomorrow
       {%- else %}{{ dt.strftime('%a %-d %b') }}
       {%- endif %}
     {%- else %}–{%- endif %}
   {%- endmacro %}
+  {%- macro fmt_direction(d) -%}
+    {%- if d == 'outbound' %}Outbound (to school){%- elif d == 'return' %}Return (to home){%- else %}{{ d }}{%- endif %}
+  {%- endmacro %}
 
-  {%- if en_route and not heen_done %}
-  ### 🚗 Onderweg naar school
+  {%- if not dep %}
+  ### No upcoming rides
 
-  **Chauffeur:** {{ heen_driver }}
+  {%- elif en_route %}
+  ### 🚗 En route — {{ fmt_direction(direction) }}
 
-  **Opgehaald om:** {{ fmt_time(heen_act_pu) }}
+  **Driver:** {{ driver }}
 
-  **Verwachte aankomst:** {{ fmt_time(heen_arr) }}
+  **Picked up at:** {{ fmt_time(act_pu) }}
 
-  {%- elif heen_done and not terug_done and en_route %}
-  ### 🚗 Onderweg naar huis
+  **Expected arrival:** {{ fmt_time(arr) }}
 
-  **Chauffeur:** {{ terug_driver }}
+  {%- elif status == 'Voltooid' %}
+  ### ✅ Last ride completed — {{ fmt_direction(direction) }}
 
-  **Opgehaald om:** {{ fmt_time(terug_act_pu) }}
-
-  **Verwachte aankomst:** {{ fmt_time(terug_arr) }}
-
-  {%- elif heen_done and terug_done %}
-  ### ✅ Alex is thuis
-
-  **Heen:** opgehaald {{ fmt_time(heen_act_pu) }} · afgeleverd {{ fmt_time(heen_act_do) }}
-
-  **Terug:** opgehaald {{ fmt_time(terug_act_pu) }} · thuis {{ fmt_time(terug_act_do) }}
-
-  {%- elif heen_done and not terug_done %}
-  ### 🏫 Alex is op school
-
-  **Heen:** opgehaald {{ fmt_time(heen_act_pu) }} · afgeleverd {{ fmt_time(heen_act_do) }}
-
-  ---
-
-  **Terug naar huis** — {{ fmt_date(terug_dep) }}
-
-  🕐 Vertrek: **{{ fmt_time(terug_dep) }}** · Aankomst: **{{ fmt_time(terug_arr) }}**
-
-  **Chauffeur:** {{ terug_driver }}
+  Picked up {{ fmt_time(act_pu) }} · dropped off {{ fmt_time(act_do) }}
 
   {%- else %}
-  ### 📅 Volgende rit — {{ fmt_date(heen_dep) }}
+  ### 📅 Next ride — {{ fmt_date(dep) }} ({{ fmt_direction(direction) }})
 
-  **Heen** — chauffeur {{ heen_driver }}
+  🕐 Departure: **{{ fmt_time(dep) }}** · Arrival: **{{ fmt_time(arr) }}**
 
-  🕐 Vertrek: **{{ fmt_time(heen_dep) }}** · Aankomst: **{{ fmt_time(heen_arr) }}**
+  **Driver:** {{ driver }}
 
-  **Terug** — chauffeur {{ terug_driver }}
+  **From:** {{ pickup_addr }}
 
-  🕐 Vertrek: **{{ fmt_time(terug_dep) }}** · Aankomst: **{{ fmt_time(terug_arr) }}**
+  **To:** {{ dropoff_addr }}
   {%- endif %}

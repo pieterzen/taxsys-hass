@@ -8,59 +8,64 @@ card frontend dependencies required.
 
 ## taxi_card.yaml
 
-A contextual markdown card that automatically shows the most relevant information
-based on the current ride state. It adapts throughout the day:
+A contextual markdown card that shows the single next ride (or the current
+en-route status), driven entirely by `sensor.taxi_next_ride`.
 
 | Situation | What the card shows |
 |-----------|---------------------|
-| **Default / evening** | Next ride date, planned departure + arrival for both Heen and Terug, driver name |
-| **En route to school** (heen) | 🚗 Actual pickup time + planned arrival at school |
-| **Alex at school** | ✅ Actual heen times + Terug planned departure/arrival with date |
-| **En route home** (terug) | 🚗 Actual pickup time + planned arrival at home |
-| **Both rides complete** | ✅ All four actual times (useful for checking delays) |
+| **En route** | 🚗 Direction, driver, pickup time, expected arrival |
+| **Just completed** | ✅ Last ride's actual pickup/dropoff times |
+| **Otherwise** | 📅 Next ride date, direction, times, driver, addresses |
 
-Times are always shown as clock times (`HH:MM`), never as "X minutes from now".
-Dates are shown as `vandaag` / `morgen` / abbreviated day+date for further ahead.
+### Entities used
 
-### How to add
+```
+sensor.taxi_next_ride
+binary_sensor.taxi_en_route
+```
+
+---
+
+## taxi_rides_list_card.yaml
+
+Demonstrates the "array attribute" pattern: `sensor.taxi_rides` exposes a
+`rides` list attribute (last 7 days completed + all upcoming), and this card
+loops over it with Jinja2 to render a scrollable timeline — no extra sensors
+needed per ride. This is the same shape used by official HASS transit
+integrations like `hvv_departures` and `uk_transport`.
+
+Each entry in `rides` has: `direction` (`outbound`/`return`), `date`,
+`weekday`, `ride_number`, `planned_departure`, `planned_arrival`,
+`actual_pickup`, `actual_dropoff`, `pickup_delay`, `dropoff_delay`, `driver`,
+`status`, `pickup_address`, `dropoff_address`, `pickup_latitude`,
+`pickup_longitude`, `completed`.
+
+Use this as a starting point for your own automations/templates too, e.g.:
+
+```jinja
+{{ state_attr('sensor.taxi_rides', 'rides')[0].driver }}
+{{ state_attr('sensor.taxi_rides', 'rides') | selectattr('completed', 'equalto', false) | list }}
+```
+
+### Entities used
+
+```
+sensor.taxi_rides
+```
+
+---
+
+## How to add either card
 
 1. Open your Home Assistant dashboard
 2. Click **Edit** (pencil icon) → **Add Card**
 3. Scroll to the bottom and choose **Manual Card**
-4. Paste the full contents of `taxi_card.yaml`
+4. Paste the full contents of the `.yaml` file
 5. Click **Save**
 
-### Entities used
+## Other display options
 
-The card reads the following entities (all created by the Taxsys integration):
-
-```
-sensor.taxi_heen_planned_departure    sensor.taxi_terug_planned_departure
-sensor.taxi_heen_planned_arrival      sensor.taxi_terug_planned_arrival
-sensor.taxi_heen_actual_pickup        sensor.taxi_terug_actual_pickup
-sensor.taxi_heen_actual_dropoff       sensor.taxi_terug_actual_dropoff
-sensor.taxi_heen_driver               sensor.taxi_terug_driver
-sensor.taxi_heen_status               sensor.taxi_terug_status
-binary_sensor.taxi_en_route
-```
-
-### Language
-
-Card labels are in Dutch. To translate, find and replace the Dutch strings
-in `taxi_card.yaml`:
-
-| Dutch | English equivalent |
-|-------|--------------------|
-| `Onderweg naar school` | En route to school |
-| `Onderweg naar huis` | En route home |
-| `Alex is op school` | Alex is at school |
-| `Alex is thuis` | Alex is home |
-| `Opgehaald om` | Picked up at |
-| `Verwachte aankomst` | Expected arrival |
-| `Afgeleverd` | Dropped off |
-| `Volgende rit` | Next ride |
-| `Chauffeur` | Driver |
-| `Vertrek` | Departure |
-| `Aankomst` | Arrival |
-| `vandaag` | today |
-| `morgen` | tomorrow |
+- **Calendar panel / calendar card**: `calendar.taxi_planning` shows the same
+  ride data as a native HASS timeline — no template needed. Good for a
+  full-history/schedule view instead of a text list.
+- **Map card**: `device_tracker.taxi_location` for live position while en route.

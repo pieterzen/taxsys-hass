@@ -1,0 +1,31 @@
+type: markdown
+title: 🚕 Taxi Rides — Upcoming & History
+content: |
+  {%- set rides = state_attr('sensor.taxi_rides', 'rides') or [] %}
+  {%- set now = now() %}
+  {%- macro fmt_time(dt) -%}
+    {%- if dt %}{{ as_local(as_datetime(dt)).strftime('%H:%M') }}{%- else %}–{%- endif %}
+  {%- endmacro %}
+  {%- macro fmt_date(dt) -%}
+    {%- if dt %}
+      {%- set d = as_local(as_datetime(dt)) %}
+      {%- if d.date() == now.date() %}Today
+      {%- elif d.date() == (now.date() + timedelta(days=1)) %}Tomorrow
+      {%- elif d.date() == (now.date() - timedelta(days=1)) %}Yesterday
+      {%- else %}{{ d.strftime('%a %-d %b') }}
+      {%- endif %}
+    {%- else %}–{%- endif %}
+  {%- endmacro %}
+  {%- macro fmt_direction(d) -%}
+    {%- if d == 'outbound' %}→ School{%- elif d == 'return' %}→ Home{%- else %}{{ d }}{%- endif %}
+  {%- endmacro %}
+
+  {%- if rides | length == 0 %}
+  No rides in range.
+  {%- else %}
+  {%- for ride in rides %}
+  {%- set icon = '✅' if ride.completed else '🕐' }
+  {{ icon }} **{{ fmt_date(ride.planned_departure) }}** {{ fmt_direction(ride.direction) }} — {{ fmt_time(ride.planned_departure) }} → {{ fmt_time(ride.planned_arrival) }}{% if ride.driver %} · {{ ride.driver }}{% endif %}{% if ride.completed and ride.pickup_delay %} · {{ '+' if ride.pickup_delay > 0 else '' }}{{ ride.pickup_delay }} min{% endif %}
+
+  {% endfor -%}
+  {%- endif %}

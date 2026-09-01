@@ -27,29 +27,8 @@
   },
   "entity": {
     "sensor": {
-      "outbound_planned_departure": { "name": "Outbound Planned Departure" },
-      "outbound_planned_arrival":   { "name": "Outbound Planned Arrival" },
-      "outbound_driver":            { "name": "Outbound Driver" },
-      "outbound_status":            { "name": "Outbound Status" },
-      "outbound_pickup_address":    { "name": "Outbound Pickup Address" },
-      "outbound_dropoff_address":   { "name": "Outbound Dropoff Address" },
-      "outbound_actual_pickup":     { "name": "Outbound Actual Pickup" },
-      "outbound_actual_dropoff":    { "name": "Outbound Actual Dropoff" },
-      "outbound_pickup_delay":      { "name": "Outbound Pickup Delay" },
-      "outbound_dropoff_delay":     { "name": "Outbound Dropoff Delay" },
-
-      "return_planned_departure": { "name": "Return Planned Departure" },
-      "return_planned_arrival":   { "name": "Return Planned Arrival" },
-      "return_driver":            { "name": "Return Driver" },
-      "return_status":            { "name": "Return Status" },
-      "return_pickup_address":    { "name": "Return Pickup Address" },
-      "return_dropoff_address":   { "name": "Return Dropoff Address" },
-      "return_actual_pickup":     { "name": "Return Actual Pickup" },
-      "return_actual_dropoff":    { "name": "Return Actual Dropoff" },
-      "return_pickup_delay":      { "name": "Return Pickup Delay" },
-      "return_dropoff_delay":     { "name": "Return Dropoff Delay" },
-
-      "ride_count": { "name": "Rides" }
+      "next_ride": { "name": "Next Ride" },
+      "rides": { "name": "Rides" }
     },
     "binary_sensor": {
       "en_route": { "name": "En Route" }
