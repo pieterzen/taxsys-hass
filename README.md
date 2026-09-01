@@ -5,7 +5,7 @@ A custom component for Home Assistant to track taxi rides from the Taxsys portal
 ## 🚀 Features
 
 - **Live Tracking**: Real-time taxi location on the HASS map via `device_tracker`.
-- **Smart Scheduling**: Per-direction (heen/terug) planned and actual departure/arrival time sensors.
+- **Smart Scheduling**: Per-direction (outbound/return) planned and actual departure/arrival time sensors.
 - **Delays**: Pickup and drop-off delay sensors for both directions.
 - **Driver & Status**: Driver name and ride status sensors for each direction.
 - **Addresses**: Pickup and drop-off address sensors for each direction.
@@ -37,26 +37,27 @@ Language is detected automatically from your Home Assistant language setting —
 
 ## 📡 Entities
 
-### Sensors (per direction: heen / terug)
+### Sensors (per direction: outbound / return)
 
 | Entity | Description |
 |---|---|
-| `sensor.taxi_heen_planned_departure` | Planned departure time (heen) |
-| `sensor.taxi_heen_planned_arrival` | Planned arrival time (heen) |
-| `sensor.taxi_heen_actual_pickup` | Actual pickup time (heen) |
-| `sensor.taxi_heen_actual_dropoff` | Actual drop-off time (heen) |
-| `sensor.taxi_heen_pickup_delay` | Pickup delay in minutes (heen) |
-| `sensor.taxi_heen_dropoff_delay` | Drop-off delay in minutes (heen) |
-| `sensor.taxi_heen_driver` | Driver name (heen) |
-| `sensor.taxi_heen_status` | Ride status (heen) |
-| `sensor.taxi_heen_pickup_address` | Pickup address (heen) |
-| `sensor.taxi_heen_dropoff_address` | Drop-off address (heen) |
-| `sensor.taxi_terug_*` | Same set for the return ride (terug) |
+| `sensor.taxi_outbound_planned_departure` | Planned departure time (outbound) |
+| `sensor.taxi_outbound_planned_arrival` | Planned arrival time (outbound) |
+| `sensor.taxi_outbound_actual_pickup` | Actual pickup time (outbound) |
+| `sensor.taxi_outbound_actual_dropoff` | Actual drop-off time (outbound) |
+| `sensor.taxi_outbound_pickup_delay` | Pickup delay in minutes (outbound) |
+| `sensor.taxi_outbound_dropoff_delay` | Drop-off delay in minutes (outbound) |
+| `sensor.taxi_outbound_driver` | Driver name (outbound) |
+| `sensor.taxi_outbound_status` | Ride status (outbound) |
+| `sensor.taxi_outbound_pickup_address` | Pickup address (outbound) |
+| `sensor.taxi_outbound_dropoff_address` | Drop-off address (outbound) |
+| `sensor.taxi_return_*` | Same set for the return ride |
 
 ### Other Entities
 
 | Entity | Description |
 |---|---|
+| `sensor.taxi_ride_count` | Total number of upcoming rides |
 | `device_tracker.taxi_location` | Live GPS position of the taxi |
 | `binary_sensor.taxi_en_route` | On while driver is actively en route |
 | `calendar.taxi_planning` | Upcoming rides in the HASS Calendar panel |

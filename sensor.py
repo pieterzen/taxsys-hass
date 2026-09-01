@@ -6,7 +6,7 @@ Entity naming follows the HASS i18n convention:
   - suggested_object_id                → stable English entity_id regardless of language
   - _attr_name is NOT set (translations drive it)
 
-Entities per ride direction (heen = outbound, terug = return):
+Entities per ride direction (outbound = "Heen" in API, return = "Terug" in API):
   planned_departure / planned_arrival  — planned times (timestamp)
   driver                               — driver name
   status                               — ride status text
@@ -77,7 +77,7 @@ async def async_setup_entry(
     coordinator: TaxsysCoordinator = hass.data[DOMAIN][entry.entry_id]
 
     entities: list[SensorEntity] = []
-    for direction_key, direction in [("heen", "Heen"), ("terug", "Terug")]:
+    for direction_key, direction in [("outbound", "Heen"), ("return", "Terug")]:
         entities += [
             TaxsysPlannedDepartureSensor(coordinator, entry, direction_key, direction),
             TaxsysPlannedArrivalSensor(coordinator, entry, direction_key, direction),
@@ -121,7 +121,7 @@ class _TaxsysDirectionBase(_TaxsysBase):
         self,
         coordinator: TaxsysCoordinator,
         entry: ConfigEntry,
-        direction_key: str,   # "heen" | "terug" — used in translation key / unique_id
+        direction_key: str,   # "outbound" | "return" — used in translation key / unique_id
         direction: str,       # "Heen" | "Terug" — matched against API value
     ) -> None:
         super().__init__(coordinator, entry)
@@ -411,7 +411,7 @@ class TaxsysRideCountSensor(_TaxsysBase):
     """Total number of upcoming rides with full planning list in attributes."""
 
     _attr_icon = "mdi:counter"
-    _attr_native_unit_of_measurement = "ritten"
+    _attr_native_unit_of_measurement = "rides"
     _attr_translation_key = "ride_count"
 
     def __init__(self, coordinator: TaxsysCoordinator, entry: ConfigEntry) -> None:
