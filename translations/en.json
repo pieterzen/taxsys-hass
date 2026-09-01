@@ -1,0 +1,64 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Taxsys Setup",
+        "description": "Connect to the Taxsys school-transport portal.",
+        "data": {
+          "username": "Email address",
+          "password": "Password",
+          "company_code": "Company code"
+        },
+        "data_description": {
+          "username": "The email address used to log in to portaal.taxsys.nl",
+          "password": "Your Taxsys password (stored as a salted SHA-512 hash)",
+          "company_code": "Your company/operator code (e.g. g-wda)"
+        }
+      }
+    },
+    "error": {
+      "auth_failed": "Login rejected — check your email, password and company code.",
+      "cannot_connect": "Could not reach the Taxsys portal. Check your internet connection.",
+      "unknown": "An unexpected error occurred."
+    },
+    "abort": {
+      "already_configured": "This Taxsys account is already configured."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "heen_planned_departure": { "name": "Outbound Planned Departure" },
+      "heen_planned_arrival":   { "name": "Outbound Planned Arrival" },
+      "heen_driver":            { "name": "Outbound Driver" },
+      "heen_status":            { "name": "Outbound Status" },
+      "heen_pickup_address":    { "name": "Outbound Pickup Address" },
+      "heen_dropoff_address":   { "name": "Outbound Dropoff Address" },
+      "heen_actual_pickup":     { "name": "Outbound Actual Pickup" },
+      "heen_actual_dropoff":    { "name": "Outbound Actual Dropoff" },
+      "heen_pickup_delay":      { "name": "Outbound Pickup Delay" },
+      "heen_dropoff_delay":     { "name": "Outbound Dropoff Delay" },
+
+      "terug_planned_departure": { "name": "Return Planned Departure" },
+      "terug_planned_arrival":   { "name": "Return Planned Arrival" },
+      "terug_driver":            { "name": "Return Driver" },
+      "terug_status":            { "name": "Return Status" },
+      "terug_pickup_address":    { "name": "Return Pickup Address" },
+      "terug_dropoff_address":   { "name": "Return Dropoff Address" },
+      "terug_actual_pickup":     { "name": "Return Actual Pickup" },
+      "terug_actual_dropoff":    { "name": "Return Actual Dropoff" },
+      "terug_pickup_delay":      { "name": "Return Pickup Delay" },
+      "terug_dropoff_delay":     { "name": "Return Dropoff Delay" },
+
+      "ride_count": { "name": "Rides" }
+    },
+    "binary_sensor": {
+      "en_route": { "name": "En Route" }
+    },
+    "calendar": {
+      "planning": { "name": "Planning" }
+    },
+    "device_tracker": {
+      "location": { "name": "Location" }
+    }
+  }
+}

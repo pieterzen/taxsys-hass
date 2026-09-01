@@ -26,7 +26,6 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import TaxsysCoordinator
-from .strings import get_string
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -38,15 +37,15 @@ async def async_setup_entry(
 ) -> None:
     """Set up the Taxsys device tracker from a config entry."""
     coordinator: TaxsysCoordinator = hass.data[DOMAIN][entry.entry_id]
-    lang = entry.data.get("language", "nl")
-    async_add_entities([TaxiLocationTracker(coordinator, entry, lang)])
+    async_add_entities([TaxiLocationTracker(coordinator, entry)])
 
 
 class TaxiLocationTracker(CoordinatorEntity, TrackerEntity):
     """Tracks the taxi's position (live while en-route, else next pickup)."""
 
     _attr_icon = "mdi:taxi"
-    _attr_has_entity_name = False
+    _attr_has_entity_name = True
+    _attr_translation_key = "location"
     # A concrete accuracy makes the fix usable by zone/map logic.
     _attr_location_accuracy = 50
     # HASS's BaseTrackerEntity defaults entity_category to DIAGNOSTIC, which
@@ -58,16 +57,18 @@ class TaxiLocationTracker(CoordinatorEntity, TrackerEntity):
         self,
         coordinator: TaxsysCoordinator,
         entry: ConfigEntry,
-        lang: str,
     ) -> None:
         super().__init__(coordinator)
         self._entry = entry
-        self._attr_name = get_string(lang, "location")
         # NOTE: unique_id suffix is '_taxi_gps'. The previous '_taxi_location'
         # entry was registered while the entity inherited HASS's default
         # entity_category=diagnostic; a fresh unique_id forces a clean registry
         # entry now that _attr_entity_category is explicitly cleared above.
         self._attr_unique_id = f"{entry.entry_id}_taxi_gps"
+
+    @property
+    def suggested_object_id(self) -> str:
+        return "taxi_location"
 
     # ------------------------------------------------------------------ data
 

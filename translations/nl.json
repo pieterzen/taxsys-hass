@@ -1,0 +1,64 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Taxsys instellen",
+        "description": "Verbinding maken met het Taxsys schoolvervoersportaal.",
+        "data": {
+          "username": "E-mailadres",
+          "password": "Wachtwoord",
+          "company_code": "Bedrijfscode"
+        },
+        "data_description": {
+          "username": "Het e-mailadres waarmee u inlogt op portaal.taxsys.nl",
+          "password": "Uw Taxsys-wachtwoord (opgeslagen als SHA-512 hash)",
+          "company_code": "Uw bedrijfs-/vervoerderscode (bijv. g-wda)"
+        }
+      }
+    },
+    "error": {
+      "auth_failed": "Inloggen mislukt — controleer uw e-mailadres, wachtwoord en bedrijfscode.",
+      "cannot_connect": "Kan het Taxsys-portaal niet bereiken. Controleer uw internetverbinding.",
+      "unknown": "Er is een onverwachte fout opgetreden."
+    },
+    "abort": {
+      "already_configured": "Dit Taxsys-account is al geconfigureerd."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "heen_planned_departure": { "name": "Heen Gepland Vertrek" },
+      "heen_planned_arrival":   { "name": "Heen Geplande Aankomst" },
+      "heen_driver":            { "name": "Heen Chauffeur" },
+      "heen_status":            { "name": "Heen Status" },
+      "heen_pickup_address":    { "name": "Heen Ophaaladres" },
+      "heen_dropoff_address":   { "name": "Heen Afzetadres" },
+      "heen_actual_pickup":     { "name": "Heen Werkelijk Ophalen" },
+      "heen_actual_dropoff":    { "name": "Heen Werkelijk Afzetten" },
+      "heen_pickup_delay":      { "name": "Heen Vertraging Ophalen" },
+      "heen_dropoff_delay":     { "name": "Heen Vertraging Afzetten" },
+
+      "terug_planned_departure": { "name": "Terug Gepland Vertrek" },
+      "terug_planned_arrival":   { "name": "Terug Geplande Aankomst" },
+      "terug_driver":            { "name": "Terug Chauffeur" },
+      "terug_status":            { "name": "Terug Status" },
+      "terug_pickup_address":    { "name": "Terug Ophaaladres" },
+      "terug_dropoff_address":   { "name": "Terug Afzetadres" },
+      "terug_actual_pickup":     { "name": "Terug Werkelijk Ophalen" },
+      "terug_actual_dropoff":    { "name": "Terug Werkelijk Afzetten" },
+      "terug_pickup_delay":      { "name": "Terug Vertraging Ophalen" },
+      "terug_dropoff_delay":     { "name": "Terug Vertraging Afzetten" },
+
+      "ride_count": { "name": "Ritten" }
+    },
+    "binary_sensor": {
+      "en_route": { "name": "Onderweg" }
+    },
+    "calendar": {
+      "planning": { "name": "Planning" }
+    },
+    "device_tracker": {
+      "location": { "name": "Locatie" }
+    }
+  }
+}
